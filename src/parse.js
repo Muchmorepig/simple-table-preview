@@ -1,7 +1,7 @@
 const XLSX = require('xlsx');
 const MAX_ROWS = 50000;
 const MAX_COLUMNS = 200;
-const MAX_CELLS = 200000;
+const MAX_CELLS = 1000000;
 
 function parse(bytes, csv, encoding = 'utf-8', separator) {
   const input = csv ? new TextDecoder(encoding, { fatal: true }).decode(bytes) : bytes;

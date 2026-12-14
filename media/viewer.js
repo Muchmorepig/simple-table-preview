@@ -134,7 +134,7 @@ function build() {
   }
   $('head').append(titles, inputs);
   $('warning').hidden = !current.truncated;
-  $('warning').textContent = t('Partial preview: up to 50,000 rows and 200 columns per sheet, and 200,000 cells per file. Sorting and filtering apply only to loaded data.');
+  $('warning').textContent = t('Partial preview: up to 50,000 rows and 200 columns per sheet, and 1,000,000 cells per file. Sorting and filtering apply only to loaded data.');
   update();
 }
 function load() {

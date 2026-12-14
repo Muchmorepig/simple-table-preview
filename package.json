@@ -2,7 +2,7 @@
   "name": "simple-table-preview",
   "displayName": "Simple Table Preview",
   "description": "%extension.description%",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "icon": "icon.png",
   "publisher": "local-table-tools",
   "repository": { "type": "git", "url": "https://github.com/Muchmorepig/simple-table-preview.git" },

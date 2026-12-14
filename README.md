@@ -8,7 +8,7 @@ A read-only XLSX, CSV and TSV viewer for VS Code and Cursor, with sorting, colum
 
 ## Install
 
-Download `simple-table-preview-0.2.1.vsix` from [Releases](https://github.com/Muchmorepig/simple-table-preview/releases). Open the command palette with **Ctrl+Shift+P** (**Cmd+Shift+P** on macOS), search for `VSIX`, select **Extensions: Install from VSIX…**, and choose the package. Use the same steps to update an existing installation.
+Download `simple-table-preview-0.2.2.vsix` from [Releases](https://github.com/Muchmorepig/simple-table-preview/releases). Open the command palette with **Ctrl+Shift+P** (**Cmd+Shift+P** on macOS), search for `VSIX`, select **Extensions: Install from VSIX…**, and choose the package. Use the same steps to update an existing installation.
 
 Open an `.xlsx`, `.csv` or `.tsv` file. If it opens as text, right-click its editor tab and choose **Reopen Editor With… → Table Preview**. You can also set Table Preview as the default editor there.
 
@@ -40,7 +40,7 @@ Regex flags `i`, `m`, `s` and `u` are supported; `g` and `y` are not. Numeric op
 ## Preview limits
 
 - Maximum file size: **20 MiB**; parsing timeout: **15 seconds**.
-- Up to **50,000 rows and 200 columns per worksheet**, with a **200,000-cell budget per file**, allocated in worksheet order. Truncated worksheets show a warning; sorting and filtering only apply to loaded data.
+- Up to **50,000 rows and 200 columns per worksheet**, with a **1,000,000-cell budget per file**, allocated in worksheet order. Truncated worksheets show a warning; sorting and filtering only apply to loaded data.
 - Data only: no Excel styling, charts, merged-cell layout, macros or formula evaluation. Formulas display cached results when available.
 - Numbers use JavaScript double precision. CSV/TSV text is preserved, but numeric comparisons convert values to numbers. Do not use the viewer to compare integers beyond double-precision accuracy.
 - Header settings, sorting and filters reset when switching worksheets or reloading. External file changes require manual reload.

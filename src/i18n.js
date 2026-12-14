@@ -27,7 +27,7 @@
     'Text /regex/ >=number': '文本 /正则/ >=数值',
     'Text contains; regex: /^Ceric\\./i; numbers: <0.05, >=1e-5, =0, !=0': '文本包含匹配；正则如 /^Ceric\\./i；数值如 <0.05、>=1e-5、=0、!=0',
     'Filter column {column}': '筛选 {column} 列',
-    'Partial preview: up to 50,000 rows and 200 columns per sheet, and 200,000 cells per file. Sorting and filtering apply only to loaded data.': '仅加载部分数据：最多每表 50,000 行、200 列，全文件 200,000 个单元格。排序和筛选仅适用于已加载部分。',
+    'Partial preview: up to 50,000 rows and 200 columns per sheet, and 1,000,000 cells per file. Sorting and filtering apply only to loaded data.': '仅加载部分数据：最多每表 50,000 行、200 列，全文件 1,000,000 个单元格。排序和筛选仅适用于已加载部分。',
     'Use /pattern/ or /pattern/i for a regular expression.': '正则格式应为 /表达式/ 或 /表达式/i',
     'Only the i, m, s and u regex flags are supported.': '正则标志仅支持 i、m、s、u',
     'Invalid regular expression. Check the pattern and flags.': '正则表达式无效，请检查表达式和标志。',

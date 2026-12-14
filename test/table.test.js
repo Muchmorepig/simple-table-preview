@@ -66,8 +66,19 @@ test('TSV uses tabs, preserves quoted tabs/newlines, empty cells and numeric tex
   assert.deepEqual(parse(Buffer.from('列\t值\n甲\t001', 'utf16le'), true, 'utf-16le', '\t').sheets[0].rows, [['列', '值'], ['甲', '001']]);
   assert.deepEqual(parse(Buffer.from([0xc1, 0xd0, 9, 0xd6, 0xb5, 10, 0xbc, 0xd7, 9, 49]), true, 'gb18030', '\t').sheets[0].rows, [['列', '值'], ['甲', '1']]);
 });
-test('preview limits are explicit', () => {
+test('files beyond the former 200,000-cell limit load in full', () => {
   const result = parse(Buffer.from('a,b,c,d,e\n'.repeat(41000)), true);
-  assert.equal(result.sheets[0].rows.length, 40000);
+  assert.equal(result.sheets[0].rows.length, 41000);
+  assert.equal(result.sheets[0].truncated, false);
+});
+test('one-million-cell budget remains bounded across worksheets', () => {
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, { A1: { t: 's', v: 'start' }, GR5001: { t: 's', v: 'end' }, '!ref': 'A1:GR5001' }, 'wide');
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([['next']]), 'next');
+  const result = parse(XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }), false);
+  assert.equal(result.sheets[0].columns, 200);
+  assert.equal(result.sheets[0].rows.length, 5000);
   assert.equal(result.sheets[0].truncated, true);
+  assert.deepEqual(result.sheets[1].rows, []);
+  assert.equal(result.sheets[1].truncated, true);
 });
