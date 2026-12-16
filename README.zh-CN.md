@@ -6,7 +6,7 @@
 
 ## 安装与启动
 
-从 [Releases](https://github.com/Muchmorepig/simple-table-preview/releases) 下载 `simple-table-preview-0.2.2.vsix`：按 Ctrl+Shift+P（Mac：Cmd+Shift+P），搜索 `VSIX`，选择 **Extensions: Install from VSIX… / 从 VSIX 安装**，选中安装包。已安装旧版时同样操作即可更新。
+从 [Releases](https://github.com/Muchmorepig/simple-table-preview/releases) 下载已发布的 VSIX，或在 0.3.0 源码目录中依次运行 `npm ci` 和 `npm run package` 生成 `simple-table-preview-0.3.0.vsix`。按 Ctrl+Shift+P（Mac：Cmd+Shift+P），搜索 `VSIX`，选择 **Extensions: Install from VSIX… / 从 VSIX 安装**，选中安装包。已安装旧版时同样操作即可更新。
 
 界面跟随编辑器显示语言：中文语言环境显示简体中文，其他语言显示英文。修改编辑器语言并重启后生效，无需安装不同版本。
 
@@ -28,9 +28,9 @@
 
 ## 预览边界
 
-文件最多 20 MiB，解析超时 15 秒；每表最多 50,000 行、200 列，全文件最多 1,000,000 个单元格（依工作表顺序分配）。超出范围会显示截断提示，排序和筛选仅作用于已加载部分。使用分页以控制 DOM 数量，暂不实现虚拟滚动。
+文件最多 20 MiB，每次解析限时 15 秒。XLSX 先列出表名，再解析当前表，每次预览最多 50,000 行、200 列、1,000,000 个单元格。切换时释放上一表的行数据，从同一文件快照重新解析所选表。超出范围会显示截断提示，排序和筛选仅作用于已加载部分。使用分页以控制 DOM 数量，暂不实现虚拟滚动。
 
-只展示数据，不还原 Excel 格式、图表、合并单元格或宏，不计算公式；公式只显示文件已有的缓存结果。数字按 JavaScript 双精度表示，CSV/TSV 原始文本保留，但排序时会转换数值。首行表头、排序、筛选在切换工作表或重新读取时重置。文件外部修改后需手动重新读取。不要依靠本插件核对超出双精度范围的整数大小。
+只展示数据，不还原 Excel 格式、图表、合并单元格或宏，不计算公式；公式只显示文件已有的缓存结果。数字按 JavaScript 双精度表示，CSV/TSV 原始文本保留，但排序时会转换数值。切表时重置排序和筛选，重新读取时还会重置首行表头设置。文件外部修改后需手动重新读取。不要依靠本插件核对超出双精度范围的整数大小。
 
 正则使用 JavaScript 原生引擎，在界面线程执行；复杂回溯表达式可能导致预览卡顿，请优先使用简单表达式。
 

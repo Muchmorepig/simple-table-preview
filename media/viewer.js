@@ -2,9 +2,9 @@
 const vscode = acquireVsCodeApi();
 const $ = id => document.getElementById(id);
 const t = TableI18n.createTranslator(document.documentElement.lang);
-let data, current, filters = [], sort = null, page = 0, indices = [], loading = true;
+let requestId = 0, current, filters = [], sort = null, page = 0, indices = [], loading = true;
 const pageSize = 200;
-const columnWidths = new WeakMap();
+const columnWidths = new Map();
 function resizeHandle(column, index, widths) {
   const handle = document.createElement('span');
   handle.className = 'column-resizer';
@@ -97,12 +97,12 @@ function update() {
 }
 function build() {
   filters = []; sort = null; page = 0;
-  current = data.sheets[Number($('sheet').value)];
+  const key = $('sheet').value;
   $('head').replaceChildren();
   $('columns').replaceChildren();
   if (!current) { $('status').textContent = t('No worksheets to display.'); return; }
-  if (!columnWidths.has(current)) columnWidths.set(current, Array(current.columns).fill(180));
-  const widths = columnWidths.get(current);
+  if (!columnWidths.has(key)) columnWidths.set(key, Array(current.columns).fill(180));
+  const widths = columnWidths.get(key);
   const rowColumn = document.createElement('col');
   rowColumn.style.width = '64px';
   $('columns').append(rowColumn);
@@ -134,35 +134,53 @@ function build() {
   }
   $('head').append(titles, inputs);
   $('warning').hidden = !current.truncated;
-  $('warning').textContent = t('Partial preview: up to 50,000 rows and 200 columns per sheet, and 1,000,000 cells per file. Sorting and filtering apply only to loaded data.');
+  $('warning').textContent = t('Partial preview: up to 50,000 rows and 200 columns, and 1,000,000 cells per sheet. Sorting and filtering apply only to loaded data.');
   update();
 }
-function load() {
+function load(initial = true) {
   loading = true;
+  current = undefined;
+  indices = [];
+  if (initial) {
+    columnWidths.clear();
+    $('sheet').replaceChildren();
+    $('sheet').disabled = true;
+  }
   $('status').textContent = t('Loading…');
-  $('head').replaceChildren(); $('body').replaceChildren();
+  $('head').replaceChildren(); $('body').replaceChildren(); $('columns').replaceChildren();
   $('warning').hidden = true;
   $('page').textContent = '';
-  for (const id of ['sheet', 'header', 'reset', 'previous', 'next']) $(id).disabled = true;
-  vscode.postMessage({ type: 'load', encoding: $('encoding').value });
+  for (const id of ['header', 'reset', 'previous', 'next']) $(id).disabled = true;
+  const message = initial ? { type: 'load', encoding: $('encoding').value }
+    : { type: 'sheet', index: Number($('sheet').value) };
+  vscode.postMessage({ ...message, requestId: ++requestId });
+}
+function setNames(names, csv) {
+  $('sheet').replaceChildren(...names.map((name, index) => {
+    const option = cell('option', name); option.value = index; return option;
+  }));
+  $('sheet').disabled = !names.length;
+  $('header').checked = csv;
+  $('encodingLabel').hidden = !csv;
+  if (!names.length) $('status').textContent = t('No worksheets to display.');
 }
 window.addEventListener('message', event => {
+  const result = event.data;
+  if (result.requestId !== requestId) return;
+  if (result.error) { $('status').textContent = result.error; return; }
+  if (result.names) return setNames(result.names, false);
+  current = result.data.sheets[0];
+  if (result.data.csv) setNames([current.name], true);
   loading = false;
-  if (event.data.error) { $('status').textContent = event.data.error; return; }
-  data = event.data.data;
-  $('sheet').replaceChildren(...data.sheets.map((sheet, index) => {
-    const option = cell('option', sheet.name); option.value = index; return option;
-  }));
-  $('header').checked = data.csv;
-  $('encodingLabel').hidden = !data.csv;
-  for (const id of ['sheet', 'header', 'reset']) $(id).disabled = false;
+  $('header').disabled = $('reset').disabled = false;
+  $('grid').scrollTop = 0;
   build();
 });
-$('sheet').addEventListener('change', build);
+$('sheet').addEventListener('change', () => load(false));
 $('header').addEventListener('change', build);
 $('reset').addEventListener('click', build);
-$('reload').addEventListener('click', load);
-$('encoding').addEventListener('change', load);
+$('reload').addEventListener('click', () => load());
+$('encoding').addEventListener('change', () => load());
 $('previous').addEventListener('click', () => { page--; update(); $('grid').scrollTop = 0; });
 $('next').addEventListener('click', () => { page++; update(); $('grid').scrollTop = 0; });
 load();

@@ -16,6 +16,8 @@ function activate(context) {
       webview.options = { enableScripts: true, localResourceRoots: [media, src] };
       const nonce = randomBytes(16).toString('hex');
       const resource = (dir, file) => webview.asWebviewUri(vscode.Uri.joinPath(dir, file));
+      const csv = /\.(csv|tsv)$/i.test(document.uri.path);
+      let snapshot, sheetCount = 0;
       let worker, timer, version = 0, disposed = false;
       function stop() {
         clearTimeout(timer);
@@ -23,28 +25,51 @@ function activate(context) {
         worker = undefined;
       }
       const subscription = webview.onDidReceiveMessage(async message => {
-        if (!message || message.type !== 'load' || !['utf-8', 'gb18030', 'utf-16le'].includes(message.encoding)) return;
+        if (!message || !['load', 'sheet'].includes(message.type)) return;
+        const initial = message.type === 'load';
+        const index = initial ? 0 : message.index;
+        if (initial) {
+          if (!['utf-8', 'gb18030', 'utf-16le'].includes(message.encoding)) return;
+          snapshot = undefined;
+          sheetCount = 0;
+        } else if (!snapshot || !Number.isSafeInteger(index) || index < 0 || index >= sheetCount) return;
         const request = ++version;
         stop();
-        const send = data => { if (!disposed && request === version) void webview.postMessage(data); };
+        const send = data => { if (!disposed && request === version) void webview.postMessage({ ...data, requestId: message.requestId }); };
         try {
-          const stat = await vscode.workspace.fs.stat(document.uri);
-          if (stat.size > 20 * 1024 * 1024) throw new Error(t('The file exceeds the 20 MiB preview limit. Please split it first.'));
-          const bytes = await vscode.workspace.fs.readFile(document.uri);
-          if (disposed || request !== version) return;
-          if (bytes.length > 20 * 1024 * 1024) throw new Error(t('The file exceeds the 20 MiB preview limit. Please split it first.'));
+          let bytes = snapshot;
+          if (initial) {
+            const stat = await vscode.workspace.fs.stat(document.uri);
+            if (stat.size > 20 * 1024 * 1024) throw new Error(t('The file exceeds the 20 MiB preview limit. Please split it first.'));
+            if (disposed || request !== version) return;
+            bytes = await vscode.workspace.fs.readFile(document.uri);
+            if (disposed || request !== version) return;
+            if (bytes.length > 20 * 1024 * 1024) throw new Error(t('The file exceeds the 20 MiB preview limit. Please split it first.'));
+            if (!csv) snapshot = bytes;
+          }
           worker = new Worker(path.join(__dirname, 'worker.js'), {
-            workerData: { bytes, csv: /\.(csv|tsv)$/i.test(document.uri.path), separator: /\.tsv$/i.test(document.uri.path) ? '\t' : undefined, encoding: message.encoding, language },
+            workerData: { bytes, csv, list: initial, index, separator: /\.tsv$/i.test(document.uri.path) ? '\t' : undefined, encoding: message.encoding, language },
             resourceLimits: { maxOldGenerationSizeMb: 256 }
           });
-          let answered = false;
-          worker.once('message', result => { answered = true; clearTimeout(timer); send(result); });
-          worker.once('error', error => { answered = true; clearTimeout(timer); send({ error: t('Preview failed: {error}', { error: error.message }) }); });
-          worker.once('exit', code => { if (!answered && code !== 0) send({ error: t('The parser stopped. The file may be too large.') }); });
-          timer = setTimeout(() => { answered = true; stop(); send({ error: t('Parsing exceeded 15 seconds. Please use a smaller file.') }); }, 15000);
+          const active = worker;
+          function finish(result) {
+            if (worker !== active) return;
+            stop();
+            send(result);
+          }
+          active.on('message', result => {
+            if (worker !== active) return;
+            if (result.names?.length) {
+              sheetCount = result.names.length;
+              send(result);
+            } else finish(result);
+          });
+          active.once('error', error => finish({ error: t('Preview failed: {error}', { error: error.message }) }));
+          active.once('exit', () => finish({ error: t('The parser stopped. The file may be too large.') }));
+          timer = setTimeout(() => finish({ error: t('Parsing exceeded 15 seconds. Please use a smaller file.') }), 15000);
         } catch (error) { send({ error: t('Preview failed: {error}', { error: error.message }) }); }
       });
-      panel.onDidDispose(() => { disposed = true; version++; stop(); subscription.dispose(); });
+      panel.onDidDispose(() => { disposed = true; snapshot = undefined; version++; stop(); subscription.dispose(); });
       webview.html = `<!doctype html><html lang="${language}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';"><link rel="stylesheet" href="${resource(media, 'viewer.css')}"></head><body>
       <p id="status" role="status" aria-live="polite">${t('Loading…')}</p><p id="warning" role="alert" hidden></p>
       <main id="grid" tabindex="0" aria-label="${t('Data table')}"><table id="table"><colgroup id="columns"></colgroup><thead id="head"></thead><tbody id="body"></tbody></table></main>
